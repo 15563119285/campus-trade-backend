@@ -1,0 +1,43 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: campus-trade-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: campus_market
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./src/main/resources/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/main/resources/db/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+
+  redis:
+    image: redis:7-alpine
+    container_name: campus-trade-redis
+    ports:
+      - "6379:6379"
+
+  app:
+    build: .
+    container_name: campus-trade-app
+    depends_on:
+      - mysql
+      - redis
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PASSWORD: root
+      REDIS_HOST: redis
+      JWT_SECRET: campus-trade-docker-secret-key-please-change-0123456789
+    ports:
+      - "8080:8080"
+    volumes:
+      - upload-data:/app/uploads
+
+volumes:
+  mysql-data:
+  upload-data:

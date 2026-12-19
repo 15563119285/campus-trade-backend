@@ -1,0 +1,87 @@
+### 1. 获取验证码
+GET http://localhost:8080/api/auth/captcha
+
+### 2. 注册（把上一步返回的 key 和 code 填入）
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "student01",
+  "password": "123456",
+  "nickname": "小苏",
+  "captchaKey": "替换为captchaKey",
+  "captchaCode": "替换为code"
+}
+
+### 3. 登录
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "demo",
+  "password": "123456"
+}
+
+### 4. 分类列表
+GET http://localhost:8080/api/categories
+
+### 5. 搜索商品
+GET http://localhost:8080/api/products?page=1&size=10&keyword=Java
+
+### 6. 商品详情
+GET http://localhost:8080/api/products/1
+
+### 7. 发布商品（需要替换 token）
+POST http://localhost:8080/api/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "考研数学复习资料",
+  "description": "笔记齐全，校内自提",
+  "categoryId": 1,
+  "price": 29.9,
+  "originalPrice": 89,
+  "images": ""
+}
+
+### 8. 我的商品
+GET http://localhost:8080/api/products/mine
+Authorization: Bearer {{token}}
+
+### 9. 创建订单
+POST http://localhost:8080/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "productId": 2,
+  "remark": "下午六点宿舍门口交易"
+}
+
+### 10. 我的买入订单
+GET http://localhost:8080/api/orders?role=buyer
+Authorization: Bearer {{token}}
+
+### 11. 我的卖出订单
+GET http://localhost:8080/api/orders?role=seller
+Authorization: Bearer {{token}}
+
+### 12. 确认完成
+PUT http://localhost:8080/api/orders/1/complete
+Authorization: Bearer {{token}}
+
+### 13. 取消订单
+PUT http://localhost:8080/api/orders/1/cancel
+Authorization: Bearer {{token}}
+
+### 14. 修改个人资料
+PUT http://localhost:8080/api/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nickname": "苏同学",
+  "phone": "13800000000",
+  "avatar": ""
+}

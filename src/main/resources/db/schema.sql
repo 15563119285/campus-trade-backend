@@ -1,0 +1,63 @@
+CREATE DATABASE IF NOT EXISTS campus_market DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE campus_market;
+
+DROP TABLE IF EXISTS trade_order;
+DROP TABLE IF EXISTS product;
+DROP TABLE IF EXISTS category;
+DROP TABLE IF EXISTS sys_user;
+
+CREATE TABLE sys_user (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '用户ID',
+    username VARCHAR(50) NOT NULL UNIQUE COMMENT '登录账号',
+    password VARCHAR(100) NOT NULL COMMENT 'BCrypt密码',
+    nickname VARCHAR(50) DEFAULT NULL COMMENT '昵称',
+    phone VARCHAR(20) DEFAULT NULL COMMENT '手机号',
+    avatar VARCHAR(255) DEFAULT NULL COMMENT '头像地址',
+    role VARCHAR(16) NOT NULL DEFAULT 'USER' COMMENT '角色：USER/ADMIN',
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '状态：1正常，0禁用',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) COMMENT='用户表';
+
+CREATE TABLE category (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(50) NOT NULL COMMENT '分类名称',
+    icon VARCHAR(255) DEFAULT NULL,
+    sort INT NOT NULL DEFAULT 0,
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1启用，0禁用',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) COMMENT='商品分类表';
+
+CREATE TABLE product (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    seller_id BIGINT NOT NULL COMMENT '卖家用户ID',
+    category_id BIGINT NOT NULL COMMENT '分类ID',
+    title VARCHAR(120) NOT NULL COMMENT '商品标题',
+    description TEXT COMMENT '商品描述',
+    price DECIMAL(10,2) NOT NULL COMMENT '售价',
+    original_price DECIMAL(10,2) DEFAULT NULL COMMENT '原价',
+    images VARCHAR(1000) DEFAULT NULL COMMENT '图片地址，多个用逗号分隔',
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1在售，2已售出/锁定，0下架',
+    view_count INT NOT NULL DEFAULT 0 COMMENT '浏览量',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_seller (seller_id),
+    INDEX idx_category_status (category_id, status),
+    INDEX idx_create_time (create_time)
+) COMMENT='二手商品表';
+
+CREATE TABLE trade_order (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    order_no VARCHAR(32) NOT NULL UNIQUE COMMENT '订单号',
+    product_id BIGINT NOT NULL,
+    buyer_id BIGINT NOT NULL,
+    seller_id BIGINT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL COMMENT '成交金额',
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1待确认，2已完成，3已取消',
+    remark VARCHAR(255) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_buyer (buyer_id),
+    INDEX idx_seller (seller_id),
+    INDEX idx_product (product_id)
+) COMMENT='交易订单表';

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园二手交易</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: #f5f7fb; color: #1f2937; }
+        header { background: #1d4ed8; color: #fff; padding: 16px 28px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; font-size: 20px; }
+        nav { background: #fff; padding: 0 24px; border-bottom: 1px solid #e5e7eb; display: flex; gap: 8px; }
+        nav button { border: 0; background: transparent; padding: 14px 18px; cursor: pointer; font-size: 15px; color: #4b5563; border-bottom: 2px solid transparent; }
+        nav button.active { color: #1d4ed8; border-bottom-color: #1d4ed8; font-weight: 600; }
+        main { max-width: 1080px; margin: 24px auto; padding: 0 16px; }
+        .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+        .product img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; background: #eef2ff; }
+        .placeholder { height: 160px; border-radius: 8px; background: linear-gradient(135deg,#dbeafe,#eef2ff); display:flex; align-items:center; justify-content:center; color:#64748b; }
+        .price { color: #dc2626; font-size: 22px; font-weight: 700; margin: 8px 0; }
+        .muted { color: #6b7280; font-size: 13px; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; margin: 6px 0 14px; font-size: 14px; }
+        textarea { min-height: 90px; resize: vertical; }
+        .btn { border: 0; border-radius: 8px; padding: 10px 16px; background: #1d4ed8; color: #fff; cursor: pointer; font-size: 14px; }
+        .btn.secondary { background: #e5e7eb; color: #1f2937; }
+        .btn.small { padding: 6px 10px; font-size: 13px; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .hidden { display: none; }
+        .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        .toolbar input, .toolbar select { width: auto; margin: 0; min-width: 160px; }
+        .order { border-left: 4px solid #1d4ed8; padding-left: 14px; margin-bottom: 14px; }
+        .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #dbeafe; color: #1e40af; font-size: 12px; }
+        #message { position: fixed; right: 20px; top: 20px; background: #111827; color: #fff; padding: 10px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; }
+        #message.show { opacity: .92; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>校园二手交易 MVP</h1>
+    <div id="userBox" class="muted" style="color:#dbeafe"></div>
+</header>
+
+<nav>
+    <button data-tab="market" class="active">商品大厅</button>
+    <button data-tab="publish" id="navPublish">发布商品</button>
+    <button data-tab="orders" id="navOrders">我的订单</button>
+    <button data-tab="profile" id="navProfile">个人中心</button>
+</nav>
+
+<main>
+    <section id="authCard" class="card">
+        <h2>登录 / 注册</h2>
+        <div class="row">
+            <div>
+                <h3>登录</h3>
+                <input id="loginUsername" placeholder="用户名，例如 demo">
+                <input id="loginPassword" type="password" placeholder="密码，例如 123456">
+                <button class="btn" onclick="login()">登录</button>
+            </div>
+            <div>
+                <h3>注册</h3>
+                <input id="regUsername" placeholder="用户名（3-20位）">
+                <input id="regPassword" type="password" placeholder="密码（至少6位）">
+                <input id="regNickname" placeholder="昵称（可选）">
+                <div class="toolbar">
+                    <input id="regCaptcha" placeholder="验证码" style="min-width:120px">
+                    <button class="btn secondary" type="button" onclick="loadCaptcha()">获取验证码：<span id="captchaText">-</span></button>
+                </div>
+                <button class="btn" onclick="register()">注册并登录</button>
+            </div>
+        </div>
+    </section>
+
+    <section id="marketTab">
+        <div class="toolbar">
+            <input id="keyword" placeholder="搜索商品标题/描述">
+            <select id="categoryFilter"><option value="">全部分类</option></select>
+            <button class="btn" onclick="loadProducts(1)">搜索</button>
+        </div>
+        <div id="productGrid" class="grid"></div>
+    </section>
+
+    <section id="publishTab" class="card hidden">
+        <h2>发布商品</h2>
+        <div class="row">
+            <div><label>标题</label><input id="pTitle"></div>
+            <div><label>分类</label><select id="pCategory"></select></div>
+        </div>
+        <div class="row">
+            <div><label>售价</label><input id="pPrice" type="number" step="0.01"></div>
+            <div><label>原价</label><input id="pOriginalPrice" type="number" step="0.01"></div>
+        </div>
+        <label>描述</label><textarea id="pDesc"></textarea>
+        <label>商品图片</label>
+        <input type="file" id="pFile" accept="image/*">
+        <input id="pImageUrl" placeholder="上传后自动填充，也可填写图片URL">
+        <button class="btn" onclick="publishProduct()">发布</button>
+    </section>
+
+    <section id="ordersTab" class="hidden">
+        <div class="toolbar">
+            <select id="orderRole">
+                <option value="buyer">我买到的</option>
+                <option value="seller">我卖出的</option>
+            </select>
+            <button class="btn" onclick="loadOrders()">查询</button>
+        </div>
+        <div id="orderList"></div>
+    </section>
+
+    <section id="profileTab" class="card hidden">
+        <h2>个人中心</h2>
+        <label>昵称</label><input id="uNickname">
+        <label>手机号</label><input id="uPhone">
+        <label>头像 URL</label><input id="uAvatar">
+        <button class="btn" onclick="saveProfile()">保存资料</button>
+        <h3>修改密码</h3>
+        <input id="oldPassword" type="password" placeholder="原密码">
+        <input id="newPassword" type="password" placeholder="新密码（至少6位）">
+        <button class="btn secondary" onclick="changePassword()">修改密码</button>
+    </section>
+</main>
+
+<div id="message"></div>
+
+<script>
+let token = localStorage.getItem('campus_token') || '';
+let currentUser = JSON.parse(localStorage.getItem('campus_user') || 'null');
+let captchaKey = '';
+let categories = [];
+
+function showMessage(text) {
+    const el = document.getElementById('message');
+    el.textContent = text;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+async function api(url, options = {}) {
+    const headers = options.headers || {};
+    headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const res = await fetch(url, { ...options, headers });
+    const body = await res.json();
+    if (res.status === 401) {
+        token = ''; currentUser = null;
+        localStorage.removeItem('campus_token');
+        localStorage.removeItem('campus_user');
+        renderUser();
+        throw new Error(body.message || '请先登录');
+    }
+    if (body.code !== 200) throw new Error(body.message || '请求失败');
+    return body.data;
+}
+
+function renderUser() {
+    document.getElementById('userBox').textContent = currentUser
+        ? `${currentUser.nickname || currentUser.username}（ID: ${currentUser.id}） <button class="btn small secondary" onclick="logout()">退出</button>`
+        : '未登录';
+    document.getElementById('authCard').classList.toggle('hidden', !!currentUser);
+    ['publish', 'orders', 'profile'].forEach(name => {
+        document.getElementById('nav' + name[0].toUpperCase() + name.slice(1)).style.opacity = currentUser ? '1' : '.5';
+    });
+}
+
+function logout() {
+    token = ''; currentUser = null;
+    localStorage.clear();
+    renderUser();
+    switchTab('market');
+}
+
+async function loadCaptcha() {
+    const data = await api('/api/auth/captcha');
+    captchaKey = data.captchaKey;
+    document.getElementById('captchaText').textContent = data.code;
+}
+
+async function login() {
+    try {
+        const data = await api('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({
+                username: document.getElementById('loginUsername').value,
+                password: document.getElementById('loginPassword').value
+            })
+        });
+        saveLogin(data);
+        showMessage('登录成功');
+    } catch (e) { showMessage(e.message); }
+}
+
+async function register() {
+    try {
+        const data = await api('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({
+                username: document.getElementById('regUsername').value,
+                password: document.getElementById('regPassword').value,
+                nickname: document.getElementById('regNickname').value,
+                captchaKey,
+                captchaCode: document.getElementById('regCaptcha').value
+            })
+        });
+        saveLogin(data);
+        showMessage('注册成功');
+    } catch (e) { showMessage(e.message); loadCaptcha(); }
+}
+
+function saveLogin(data) {
+    token = data.token;
+    currentUser = data.user;
+    localStorage.setItem('campus_token', token);
+    localStorage.setItem('campus_user', JSON.stringify(currentUser));
+    renderUser();
+    loadProducts(1);
+}
+
+async function loadCategories() {
+    categories = await api('/api/categories');
+    const options = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    document.getElementById('categoryFilter').innerHTML = '<option value="">全部分类</option>' + options;
+    document.getElementById('pCategory').innerHTML = options;
+}
+
+function imageHtml(p) {
+    return p.coverImage
+        ? `<img src="${p.coverImage}" alt="">`
+        : `<div class="placeholder">暂无图片</div>`;
+}
+
+async function loadProducts(page = 1) {
+    try {
+        const keyword = document.getElementById('keyword').value;
+        const categoryId = document.getElementById('categoryFilter').value;
+        const params = new URLSearchParams({ page, size: 12 });
+        if (keyword) params.set('keyword', keyword);
+        if (categoryId) params.set('categoryId', categoryId);
+        const data = await api('/api/products?' + params);
+        document.getElementById('productGrid').innerHTML = data.records.map(p => `
+            <div class="card product">
+                ${imageHtml(p)}
+                <h3>${p.title}</h3>
+                <div class="price">¥${p.price}</div>
+                <div class="muted">${p.categoryName || ''} · 卖家：${p.sellerName || ''} · 浏览 ${p.viewCount}</div>
+                <p class="muted">${(p.description || '').slice(0, 60)}</p>
+                ${currentUser && currentUser.id !== p.sellerId && p.status === 1
+                    ? `<button class="btn small" onclick="buy(${p.id})">立即下单</button>` : ''}
+            </div>
+        `).join('') || '<p class="muted">暂无商品</p>';
+    } catch (e) { showMessage(e.message); }
+}
+
+async function buy(productId) {
+    if (!currentUser) return showMessage('请先登录');
+    const remark = prompt('订单备注（可选）：', '校内自提');
+    if (remark === null) return;
+    try {
+        await api('/api/orders', { method: 'POST', body: JSON.stringify({ productId, remark }) });
+        showMessage('下单成功');
+        loadProducts(1);
+    } catch (e) { showMessage(e.message); }
+}
+
+async function uploadImage() {
+    const file = document.getElementById('pFile').files[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch('/api/files/upload', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token },
+        body: form
+    });
+    const body = await res.json();
+    if (body.code !== 200) throw new Error(body.message);
+    document.getElementById('pImageUrl').value = body.data.url;
+}
+
+async function publishProduct() {
+    if (!currentUser) return showMessage('请先登录');
+    try {
+        await uploadImage().catch(() => {});
+        const payload = {
+            title: document.getElementById('pTitle').value,
+            description: document.getElementById('pDesc').value,
+            categoryId: Number(document.getElementById('pCategory').value),
+            price: Number(document.getElementById('pPrice').value),
+            originalPrice: document.getElementById('pOriginalPrice').value ? Number(document.getElementById('pOriginalPrice').value) : null,
+            images: document.getElementById('pImageUrl').value
+        };
+        await api('/api/products', { method: 'POST', body: JSON.stringify(payload) });
+        showMessage('发布成功');
+        switchTab('market');
+        loadProducts(1);
+    } catch (e) { showMessage(e.message); }
+}
+
+const statusText = { 1: '待确认', 2: '已完成', 3: '已取消' };
+
+async function loadOrders() {
+    if (!currentUser) return showMessage('请先登录');
+    try {
+        const role = document.getElementById('orderRole').value;
+        const data = await api(`/api/orders?role=${role}&page=1&size=20`);
+        document.getElementById('orderList').innerHTML = data.records.map(o => `
+            <div class="card order">
+                <div><b>${o.productTitle || '商品'}</b> <span class="tag">${statusText[o.status]}</span></div>
+                <div class="price">¥${o.amount}</div>
+                <div class="muted">订单号：${o.orderNo}</div>
+                <div class="muted">买家：${o.buyerName} / 卖家：${o.sellerName}</div>
+                <div class="muted">备注：${o.remark || '无'}</div>
+                <div style="margin-top:10px">
+                    ${o.status === 1 && role === 'buyer' ? `<button class="btn small" onclick="completeOrder(${o.id})">确认完成</button>` : ''}
+                    ${o.status === 1 ? `<button class="btn small secondary" onclick="cancelOrder(${o.id})">取消订单</button>` : ''}
+                </div>
+            </div>
+        `).join('') || '<p class="muted">暂无订单</p>';
+    } catch (e) { showMessage(e.message); }
+}
+
+async function completeOrder(id) {
+    await api(`/api/orders/${id}/complete`, { method: 'PUT' });
+    loadOrders();
+}
+
+async function cancelOrder(id) {
+    if (!confirm('确定取消该订单吗？')) return;
+    await api(`/api/orders/${id}/cancel`, { method: 'PUT' });
+    loadOrders();
+}
+
+async function loadProfile() {
+    if (!currentUser) return;
+    const u = await api('/api/users/me');
+    document.getElementById('uNickname').value = u.nickname || '';
+    document.getElementById('uPhone').value = u.phone || '';
+    document.getElementById('uAvatar').value = u.avatar || '';
+}
+
+async function saveProfile() {
+    try {
+        const u = await api('/api/users/me', {
+            method: 'PUT',
+            body: JSON.stringify({
+                nickname: document.getElementById('uNickname').value,
+                phone: document.getElementById('uPhone').value,
+                avatar: document.getElementById('uAvatar').value
+            })
+        });
+        currentUser = u;
+        localStorage.setItem('campus_user', JSON.stringify(u));
+        renderUser();
+        showMessage('保存成功');
+    } catch (e) { showMessage(e.message); }
+}
+
+async function changePassword() {
+    try {
+        await api('/api/users/password', {
+            method: 'PUT',
+            body: JSON.stringify({
+                oldPassword: document.getElementById('oldPassword').value,
+                newPassword: document.getElementById('newPassword').value
+            })
+        });
+        showMessage('密码修改成功');
+    } catch (e) { showMessage(e.message); }
+}
+
+function switchTab(tab) {
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    ['market', 'publish', 'orders', 'profile'].forEach(name => {
+        document.getElementById(name + 'Tab').classList.toggle('hidden', name !== tab);
+    });
+    if (tab === 'orders') loadOrders();
+    if (tab === 'profile') loadProfile();
+}
+
+document.querySelectorAll('nav button').forEach(btn => {
+    btn.onclick = () => {
+        if (!currentUser && btn.dataset.tab !== 'market') return showMessage('请先登录');
+        switchTab(btn.dataset.tab);
+    };
+});
+
+renderUser();
+loadCaptcha();
+loadCategories().then(() => loadProducts(1));
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+package com.suyuanbo.campus;
+
+import org.mybatis.spring.annotation.MapperScan;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+@MapperScan("com.suyuanbo.campus.mapper")
+public class CampusTradeApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(CampusTradeApplication.class, args);
+    }
+}
